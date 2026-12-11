@@ -1,46 +1,69 @@
 # Traffic Flow Prediction Using Graph Neural Networks
 
-Research project on spatio-temporal traffic-flow forecasting with graph neural networks (GNNs), including clean-test benchmarking, sensor-masking robustness experiments, and computational-efficiency measurements.
+Research project on short-term traffic-flow forecasting using spatio-temporal graph neural networks, with an additional evaluation of robustness to simulated sensor outages.
 
-## Repository status
+## Research focus
 
-This repository is being populated incrementally as project code, datasets, experiment outputs, and reports are provided.
+The current experimental study compares forecasting models on PEMS08 under:
+- **Clean inputs:** standard short-horizon forecasting.
+- **Sensor masking:** test-time masking of 10%, 20%, and 30% of sensor inputs.
+- **Efficiency:** parameter count, training time, and inference time (with important measurement limitations noted below).
 
-## Current contents
+The reported setup uses the previous 12 time steps (60 minutes) to predict traffic flow at the next 5-minute interval across 170 sensors, with a chronological 70% / 15% / 15% train-validation-test split.
 
-- `data/graph/PEMS08.csv`: uploaded graph edge-list file with columns `from`, `to`, and `cost`. The uploaded file contains 295 edges. It is an adjacency/graph file, **not** the time-series traffic observations. Confirm its provenance, node-index convention, edge directionality, and interpretation of `cost` before treating it as the official PEMS08 graph.
-- `results/clean_results.csv`: clean-test MAE, RMSE, and MAPE results for six forecasting approaches.
-- `results/efficiency_results.csv`: parameter counts, training time, and inference time for four models.
-- `results/robustness_results.csv`: MAE, RMSE, and MAPE under 0%, 10%, 20%, and 30% sensor masking.
+## Repository structure
 
-## Models currently represented in results
+```text
+data/
+  graph/
+    PEMS08.csv                 # sensor graph edge list (from, to, cost)
+experiments/
+  agcrn_robustness.py          # AGCRN-style robustness evaluation
+  stgcn_v2_robustness.py       # STGCN V2 robustness evaluation
+notebooks/
+  eda.py                       # exploratory data analysis
+src/
+  data/
+    preprocessing.py           # preprocessing and sequence preparation
+results/
+  clean_results.csv            # clean-test metrics
+  robustness_results.csv       # metrics under sensor masking
+  efficiency_results.csv       # model size and timing measurements
+docs/
+  RESULTS_AND_LIMITATIONS.md   # interpretation and reproducibility caveats
+```
 
-Historical Average, Persistence, LSTM, STGCN V2, AGCRN, and Robust AGCRN.
+## Models represented in the supplied results
 
-## Preliminary result snapshot
+Historical Average, Persistence, LSTM, STGCN V2, AGCRN-style, and Robust AGCRN.
 
-On the supplied clean-test table, AGCRN has the lowest MAE (14.2054), RMSE (21.6570), and MAPE (8.0853%) among the listed models. Under the supplied sensor-masking experiment, Robust AGCRN has lower error than the other three neural models at 10%, 20%, and 30% masking. These are reported values from the supplied CSVs; they should be revalidated against the training/evaluation code, split protocol, random seeds, and masking implementation before publication.
+## Preliminary findings (supplied result tables)
 
-## Important reproducibility checklist
+- **Clean test:** AGCRN-style has the lowest reported neural-model MAE (14.21), RMSE (21.66), and MAPE (8.09%).
+- **Sensor masking:** Robust AGCRN has the lowest reported MAE and RMSE among the evaluated neural models at 10%, 20%, and 30% masking. LSTM has the lowest MAPE among the neural models at those masking levels.
+- **Trade-off:** Robust AGCRN has worse clean-input error than the standard AGCRN-style model, but degrades more gradually as sensors are masked.
 
-Before finalizing the paper or claiming a model improvement, document:
-1. Exact dataset source/version and graph source.
-2. Chronological train/validation/test split and input/output horizons.
-3. Feature scaling and inverse transformation used for metrics.
-4. Whether metrics are averaged over all sensors, horizons, and time steps.
-5. Sensor-masking procedure, mask generation, and whether masking is applied at train or test time.
-6. Hardware, software versions, batch size, epochs, optimizer, and random seeds.
-7. Timing methodology (warm-up, number of runs, batch size, device, and whether data loading is included).
+These are reported experiment outputs, not independently reproduced results. See [Results and limitations](docs/RESULTS_AND_LIMITATIONS.md) before interpreting or citing them.
 
-## Directory structure
+## Dataset and graph files
 
-- `data/graph/` — graph structure files.
-- `results/` — experiment result tables.
-- `figures/` — plots generated from experiment results (to be added with the remaining project assets).
-- `src/` — model and preprocessing code (to be added).
-- `notebooks/` — exploration and experiment notebooks (to be added).
-- `docs/` — literature survey, methodology, reports, and presentation (to be added).
+`data/graph/PEMS08.csv` is an edge-list file with columns `from`, `to`, and `cost`. It is **not** the traffic time-series dataset. The provenance, node-index convention, edge directionality, and meaning/units of `cost` still need confirmation against the original dataset source.
 
-## Reproducibility
+The raw traffic time-series file (for example, the appropriate PEMS08 `.npz` file) is not currently stored in this repository. Obtain it from its authoritative source and follow its licence/usage terms. Do not commit large raw datasets unless redistribution is permitted; document download instructions instead.
 
-No training or evaluation code has been included yet. Do not treat the current result tables alone as sufficient evidence to reproduce or validate the reported numbers.
+## Reproducibility status
+
+The repository currently contains preprocessing/EDA and selected robustness scripts plus result CSVs. The complete end-to-end training pipeline, all model definitions, exact raw dataset, checkpoint files, and final presentation/research-paper documents have not yet been committed.
+
+Before treating the findings as publication-ready, verify:
+1. Dataset source/version and the graph file's exact provenance.
+2. Chronological split boundaries and sequence-generation code.
+3. Feature selection, normalization, and inverse scaling.
+4. Metric masks and averaging dimensions. In particular, the supplied paper notes that MAPE for the two non-learned baselines uses a different target threshold from neural models, so those baseline MAPE values are not directly comparable.
+5. Sensor-mask generation, whether masking is random or fixed, and whether masks are shared across models.
+6. Random seeds, number of runs, checkpoint-selection procedure, and variance across runs.
+7. Hardware/software versions and complete timing protocol. The supplied paper flags timing values as unverified because the hardware was not recorded and GPU synchronization was not performed for some measurements.
+
+## Environment
+
+A dependency file and tested setup instructions will be added after the complete source scripts and execution environment are confirmed. Avoid assuming the current scripts are runnable without the corresponding dataset and model/checkpoint dependencies.
